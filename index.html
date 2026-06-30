@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Lista Enlazada - Estudiantes</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            margin: 0;
+            padding: 20px;
+            color: #334155;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #1e293b;
+        }
+
+        /* Panel de Controles */
+        .control-panel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+        }
+
+        .btn-insert { background-color: var(--primary); }
+        .btn-search { background-color: var(--success); }
+        .btn-clear { background-color: #64748b; }
+
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Área de Simulación Visual */
+        .canvas-container {
+            background: var(--card-bg);
+            min-height: 250px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 35px;
+            display: flex;
+            align-items: center;
+            overflow-x: auto;
+            gap: 0px; /* Manejado por las flechas */
+        }
+
+        .head-pointer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-right: 20px;
+            font-weight: bold;
+            color: var(--danger);
+            min-width: 60px;
+        }
+
+        .head-pointer .arrow {
+            font-size: 24px;
+            animation: bounce 2s infinite;
+        }
+
+        /* Estructura del Nodo */
+        .node-wrapper {
+            display: flex;
+            align-items: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .node {
+            border: 2px solid #94a3b8;
+            border-radius: 8px;
+            width: 140px;
+            background: #f1f5f9;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.3s;
+        }
+
+        .node.active-pointer {
+            border-color: var(--danger);
+            box-shadow: 0 0 12px rgba(220, 38, 38, 0.5);
+            transform: scale(1.05);
+        }
+
+        .node.found {
+            border-color: var(--success);
+            box-shadow: 0 0 15px rgba(22, 163, 74, 0.6);
+            background: #f0fdf4;
+        }
+
+        .node-data {
+            padding: 10px;
+            font-size: 13px;
+            background: white;
+        }
+
+        .node-data div {
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .node-next {
+            background: #e2e8f0;
+            text-align: center;
+            padding: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            border-top: 1px solid #cbd5e1;
+            color: #475569;
+        }
+
+        /* Flecha de enlace */
+        .pointer-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #64748b;
+            padding: 0 15px;
+            font-weight: bold;
+        }
+
+        .null-pointer {
+            font-weight: bold;
+            color: #64748b;
+            padding-left: 10px;
+        }
+
+        /* Consola de Estado */
+        .status-console {
+            margin-top: 20px;
+            background: #0f172a;
+            color: #38bdf8;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-family: monospace;
+            min-height: 20px;
+        }
+
+        /* Animaciones */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Simulador Interactivo: Lista Simplemente Enlazada</h2>
+    <p style="text-align: center; color: #64748b;">Estructura de Datos - Registro de Estudiantes</p>
+
+    <div class="control-panel">
+        <div class="form-group">
+            <label for="ci">CI / Documento:</label>
+            <input type="text" id="ci" placeholder="Ej: 1234567">
+        </div>
+        <div class="form-group">
+            <label for="nombre">Nombre:</label>
+            <input type="text" id="nombre" placeholder="Ej: Juan">
+        </div>
+        <div class="form-group">
+            <label for="apellido">Apellido:</label>
+            <input type="text" id="apellido" placeholder="Ej: Perez">
+        </div>
+        <div class="btn-group">
+            <button class="btn-insert" onclick="insertarAlFinal()">Insertar</button>
+            <button class="btn-search" onclick="buscarCI()">Buscar CI</button>
+        </div>
+    </div>
+
+    <div class="canvas-container" id="canvas">
+        <div class="head-pointer">
+            <span>HEAD</span>
+            <span class="arrow">→</span>
+        </div>
+        <div id="lista-nodos" style="display: flex; align-items: center;">
+            </div>
+        <div class="null-pointer" id="null-label">NULL</div>
+    </div>
+
+    <div class="status-console" id="console-log">
+        Sistema listo. Ingrese un estudiante para iniciar la simulación.
+    </div>
+</div>
+
+<script>
+    // Estructura lógica del Nodo
+    class Nodo {
+        constructor(ci, nombre, apellido) {
+            this.ci = ci;
+            this.nombre = nombre;
+            this.apellido = apellido;
+            this.siguiente = null;
+        }
+    }
+
+    // Estructura de la Lista Enlazada
+    class ListaEnlazada {
+        constructor() {
+            this.head = null;
+        }
+    }
+
+    const lista = new ListaEnlazada();
+
+    // Función para insertar al final de la lista
+    function insertarAlFinal() {
+        const ci = document.getElementById('ci').value.trim();
+        const nombre = document.getElementById('nombre').value.trim();
+        const apellido = document.getElementById('apellido').value.trim();
+
+        if (!ci || !nombre || !apellido) {
+            alert("Por favor, complete todos los campos.");
+            return;
+        }
+
+        const nuevoNodo = new Nodo(ci, nombre, apellido);
+
+        if (!lista.head) {
+            lista.head = nuevoNodo;
+            actualizarConsola(`[HEAD] apunta a nuevo nodo: CI ${ci}`);
+        } else {
+            let temp = lista.head;
+            while (temp.siguiente !== null) {
+                temp = temp.siguiente;
+            }
+            temp.siguiente = nuevoNodo;
+            actualizarConsola(`Nodo con CI ${ci} enlazado al final de la lista.`);
+        }
+
+        // Limpiar inputs y redibujar
+        document.getElementById('ci').value = '';
+        document.getElementById('nombre').value = '';
+        document.getElementById('apellido').value = '';
+        
+        renderizarLista();
+    }
+
+    // Función para renderizar la lista gráficamente
+    function renderizarLista() {
+        const contenedor = document.getElementById('lista-nodos');
+        contenedor.innerHTML = '';
+
+        if (!lista.head) {
+            return;
+        }
+
+        let temp = lista.head;
+        let index = 0;
+
+        while (temp !== null) {
+            // Crear la estructura HTML del Nodo visual
+            const wrapper = document.createElement('div');
+            wrapper.className = 'node-wrapper';
+            wrapper.id = `node-wrap-${index}`;
+
+            wrapper.innerHTML = `
+                <div class="node" id="node-${temp.ci}">
+                    <div class="node-data">
+                        <div><strong>CI:</strong> ${temp.ci}</div>
+                        <div><strong>Nom:</strong> ${temp.nombre}</div>
+                        <div><strong>Ape:</strong> ${temp.apellido}</div>
+                    </div>
+                    <div class="node-next">NEXT ➔</div>
+                </div>
+                <div class="pointer-arrow">➔</div>
+            `;
+
+            contenedor.appendChild(wrapper);
+            temp = temp.siguiente;
+            index++;
+        }
+    }
+
+    // Simulación del recorrido dinámico y búsqueda
+    async function buscarCI() {
+        const buscarCi = prompt("Ingrese el CI que desea buscar:");
+        if (!buscarCi) return;
+
+        if (!lista.head) {
+            actualizarConsola("Error: La lista está vacía.");
+            return;
+        }
+
+        // Resetear estilos previos de búsqueda
+        renderizarLista(); 
+        
+        let temp = lista.head;
+        let index = 0;
+        let encontrado = false;
+
+        actualizarConsola("Iniciando recorrido desde HEAD...");
+
+        while (temp !== null) {
+            // Resaltar visualmente el puntero actual en el nodo (Recorrido)
+            const nodoVisual = document.getElementById(`node-${temp.ci}`);
+            nodoVisual.classList.add('active-pointer');
+            actualizarConsola(`Comparando: ¿${temp.ci} es igual a ${buscarCi}?`);
+            
+            // Pausa asíncrona para que el estudiante/docente vea el movimiento (1.2 segundos)
+            await new Promise(resolve => setTimeout(resolve, 1200));
+
+            if (temp.ci === buscarCi) {
+                nodoVisual.classList.remove('active-pointer');
+                nodoVisual.classList.add('found');
+                actualizarConsola(`¡ÉXITO! Estudiante encontrado: ${temp.nombre} ${temp.apellido} en la posición de memoria virtual [Índice: ${index}].`);
+                encontrado = true;
+                break;
+            }
+
+            nodoVisual.classList.remove('active-pointer');
+            temp = temp.siguiente;
+            index++;
+        }
+
+        if (!encontrado) {
+            actualizarConsola(`Resultado: El CI ${buscarCi} NO se encuentra en la lista. Se llegó a NULL.`);
+        }
+    }
+
+    function actualizarConsola(mensaje) {
+        document.getElementById('console-log').innerText = `> ${mensaje}`;
+    }
+</script>
+
+</body>
+</html>
